@@ -16,6 +16,8 @@ env:
   JAC_VERSION: 0.37.12
   # sha256 of jac-0.37.12-linux-x86_64 from the v0.37.12 release assets.
   JAC_SHA256: 078e0b51556cef698faa43bc080cfeb52e0e316fa7b0771afa1cf8990911712a
+  # The embedded Postgres major that hosts and laptops run (site/guide/configuration.md#database).
+  JAC_PG_VERSION: "18"
 
 jobs:
   # The unit and property tests take about 30 minutes in one job, so three jobs share them
