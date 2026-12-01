@@ -131,7 +131,8 @@ For the admin, it does what [`start_morning_run`](/api/start-morning-run) does.
 
 Signs in to the demo account, which has no password.
 It needs no bearer token.
-A `DemoSignIn` has a `token`, a bearer token for the demo account, and a `message`, which says why there is no token when it is empty: the server makes the demo account in its first two minutes.
+A `DemoSignIn` has a `token`, a bearer token for the demo account, and a `message`, which says why there is no token when it is empty.
+`preparing` is true while the server is still making the demo account, which it does in its first two minutes; the `/demo` page then waits and asks again every 8 seconds, for up to about five minutes, instead of showing an error.
 The web app keeps the token as it would after [`user/login`](/api/login).
 
 ## get_transfer_status, send_transfer_part, and start_transfer
