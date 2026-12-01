@@ -6,7 +6,7 @@ does."""
 import from react { useEffect }
 import from "lightweight-charts" { createChart, AreaSeries, ColorType, CrosshairMode, LineSeries, LineStyle, LineType }
 import from models.views { Series }
-import from dashboard.ui.format { signed_pct }
+import from dashboard.ui.format { day_short, signed_pct }
 import from dashboard.ui.theme { THEME_EVENT, css_var }
 
 glob SERIES_COLORS: dict[str, str] = {
@@ -25,6 +25,17 @@ def tint(hex: str, alpha: float) -> str {
         return hex;
     }
     return "rgba(" + str(int(h[0:2], 16)) + ", " + str(int(h[2:4], 16)) + ", " + str(int(h[4:6], 16)) + ", " + str(alpha) + ")";
+}
+
+"""The last day any series has a point on, which the legend reads at when nothing is pointed at."""
+def last_day(series: list[Series]) -> str {
+    found = "";
+    for s in series {
+        if len(s.points) > 0 and s.points[len(s.points) - 1].day > found {
+            found = s.points[len(s.points) - 1].day;
+        }
+    }
+    return found;
 }
 
 """Each series' return at `day`, or at its last point when `day` is empty or missing."""
@@ -197,9 +208,12 @@ def:pub EquityChart(series: list[Series], starting_cash: float, height: int = 28
     );
 
     shown = returns_at(series, starting_cash, hover_day);
+    # The legend says which day its figures are for, since pointing at the chart moves them.
+    at_day = hover_day or last_day(series);
 
     <div className="flex flex-1 flex-col">
         <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px]">
+            <span className="num w-full text-faint" aria-live="polite">{("Return since the start, at the " + day_short(at_day) + " close") if hover_day else ("Return since the start, at the latest close (" + day_short(at_day) + ")")}</span>
             {for s in series {
                 <span key={s.key} className="inline-flex items-center gap-2">
                     <Swatch series_key={s.key}/>

@@ -43,7 +43,7 @@ glob STATUS_TONES: dict[str, str] = {
 `fill` lets the body grow to the panel's height, for a chart beside a taller column; `anchor`
 is an id to link to, which lands below the sticky top bar."""
 def:pub Panel(
-    title: str = "",
+    title: any = "",
     aside: any = None,
     children: any = None,
     pad: bool = True,
@@ -71,8 +71,8 @@ def:pub Overline(children: any = None, className: str = "") -> JsxElement {
     <div className={"text-[11px] font-medium uppercase tracking-[0.05em] text-faint " + className}>{children}</div>
 }
 
-"""One headline figure: a label, the value, and a smaller line under it."""
-def:pub Stat(label: str, value: str, sub: any = None, tone: str = "text-text", hint: str = "") -> JsxElement {
+"""One headline figure: a label (words, or a glossary Term), the value, and a smaller line under it."""
+def:pub Stat(label: any, value: str, sub: any = None, tone: str = "text-text", hint: str = "") -> JsxElement {
     <div className="min-w-0" title={hint}>
         <Overline className="truncate">{label}</Overline>
         <div className={"num mt-1.5 truncate text-[22px] font-medium leading-7 tracking-[-0.01em] " + tone}>{value}</div>
