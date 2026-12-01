@@ -68,6 +68,45 @@ test("portfolio: headline figures, equity curve, positions, and activity", async
   await fitsWidth(page);
 });
 
+test("portfolio: a summary leads, every return names its period, and terms explain themselves", async ({ page }) => {
+  await logIn(page);
+  await page.goto("/app");
+  const glance = page.locator("section", { has: page.getByRole("heading", { name: "At a glance" }) });
+  await expect(glance).toBeVisible();
+  await expect(glance.getByText(/^Since .+, your agent's \$[\d,]+ paper account has become/)).toBeVisible();
+  await expect(glance.getByRole("button", { name: /^Total return since / })).toBeVisible();
+  await expect(glance.getByText(/^Latest run, /)).toBeVisible();
+  await expect(page.getByText(/^Return since the start, at the latest close/)).toBeVisible();
+
+  // A term's meaning opens on focus, in the top layer, and closes on Escape.
+  const term = glance.getByRole("button", { name: "Against the S&P 500" });
+  await term.focus();
+  const tip = page.getByRole("tooltip").filter({ hasText: "Your total return minus SPY's" });
+  await expect(tip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+
+  // The detail a newcomer can skip waits to be opened.
+  await expect(page.getByTestId("order-card").first()).toBeHidden();
+  await expect(page.getByRole("columnheader", { name: "Submitted" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Show orders and closed trades" }).click();
+  await expect(page.getByRole("button", { name: /^Closed trades/ })).toBeVisible();
+  await fitsWidth(page);
+});
+
+test("guide: anyone can read how it works and how to set up an agent, with no account", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "How it works, in ten minutes" }).click();
+  await expect(page).toHaveURL(/\/guide$/);
+  await expect(page.getByRole("heading", { level: 1, name: /How Parallax works/ })).toBeVisible();
+  for (const name of ["How your agent decides", "How performance is judged", "Reading your portfolio", "Get your own agent", "Glossary"]) {
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  }
+  await expect(page.getByText("Demo history is not a result.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Alpaca's paper dashboard" })).toHaveAttribute("href", /alpaca\.markets/);
+  await fitsWidth(page);
+});
+
 test("moving to another page starts it at the top, not where the last page was scrolled", async ({ page }) => {
   await logIn(page);
   await page.goto("/app");
@@ -1016,6 +1055,7 @@ test("mobile: tables are cards on a phone, and each card opens what it should", 
   await expect(position.getByText("Thesis", { exact: true })).toBeVisible();
   await expect(position.getByText("Avg cost")).toBeVisible();
   await fitsWidth(page);
+  await page.getByRole("button", { name: "Show orders and closed trades" }).click();
   await page.getByRole("button", { name: /^Closed trades/ }).click();
   await expect(page.getByTestId("closed-card").first()).toBeVisible();
   await page.getByRole("button", { name: /^Orders/ }).click();
@@ -1045,6 +1085,7 @@ test("mobile: a long list shows its newest cards, and more on request", async ({
   if (page.viewportSize().width >= 768) {
     return;
   }
+  await page.getByRole("button", { name: "Show orders and closed trades" }).click();
   const orders = page.getByTestId("order-card");
   await expect(orders.first()).toBeVisible();
   await expect(orders).toHaveCount(10);
