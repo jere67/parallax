@@ -200,12 +200,12 @@ only browses made-up history and changes nothing."""
 def:pub open_demo -> DemoSignIn {
     login = demo_login();
     if login is None or not login.user_id {
-        return DemoSignIn(message=NOT_READY);
+        return DemoSignIn(message=NOT_READY, preparing=True);
     }
     users = UserManager(base_path=".");
     found = users.find_user_by_identity(DEMO_USERNAME);
     if found is None or str(found.get("user_id", "")) != login.user_id {
-        return DemoSignIn(message=NOT_READY);
+        return DemoSignIn(message=NOT_READY, preparing=True);
     }
     forget_demo_root();
     return DemoSignIn(token=users.create_jwt_token(login.user_id));
