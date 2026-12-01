@@ -135,9 +135,9 @@ def tally(run: RunData, actions: list[str]) -> int {
 
 """One figure of the summary: what it is, the figure, and a line saying what it means."""
 def GlanceFigure(label: any, value: str, note: any = None, tone_: str = "text-text") -> JsxElement {
-    <div className="min-w-0 bg-panel px-4 py-4">
+    <div className="min-w-0 bg-panel px-3 py-3 sm:px-4 sm:py-4">
         <div className="text-[12px] font-medium leading-4 text-muted">{label}</div>
-        <div className={"num mt-1.5 text-[24px] font-medium leading-8 tracking-[-0.01em] " + tone_}>{value}</div>
+        <div className={"num mt-1.5 text-[20px] font-medium leading-7 tracking-[-0.01em] sm:text-[24px] sm:leading-8 " + tone_}>{value}</div>
         {if note {
             <div className="mt-1 text-[12px] leading-[18px] text-muted">{note}</div>
         }}
@@ -167,7 +167,7 @@ def Summary(view: PortfolioData, perf: PerformanceData | None, latest: RunData |
         className="border-t-2 border-t-accent/70"
     >
         <p className="px-4 pb-1 pt-3.5 text-[14px] leading-[22px] text-text">{sentence}</p>
-        <div className="mt-2.5 grid grid-cols-1 gap-px border-t border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-2.5 grid grid-cols-2 gap-px border-t border-line bg-line lg:grid-cols-4">
             <GlanceFigure
                 label={<Term term="total return">{"Total return since " + start}</Term>}
                 value={signed_pct(view.total_return)}
@@ -714,7 +714,7 @@ def:pub PortfolioPage -> JsxElement {
         <header className="flex flex-col gap-2">
             <Overline className="num">{("Paper account · live at " + time_et(view.live_at)) if view.live_at else ("Paper account · " + day_long(view.last_day) + " close")}</Overline>
             <h1 className="display text-[36px] leading-10 text-text">Your portfolio</h1>
-            <p className="max-w-[640px] text-[13px] leading-5 text-muted">
+            <p className="max-w-[640px] text-[13px] leading-5 text-muted max-sm:hidden">
                 {"What your agent's paper account is worth, how it compares with the market, and what it holds. A dotted word shows its meaning when you point at it or tap it, and the "}
                 <Link to="/guide" className="font-medium text-accent hover:underline">guide</Link>
                 {" explains how your agent decides."}

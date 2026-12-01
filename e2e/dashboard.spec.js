@@ -60,7 +60,7 @@ test("portfolio: headline figures, equity curve, positions, and activity", async
   await page.goto("/app");
   await expect(page.getByRole("heading", { level: 1, name: "Your portfolio" })).toBeVisible();
   await expect(page.getByText("Demo data.")).toBeVisible();
-  await expect(page.getByText("Equity", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Equity now", { exact: true }).first()).toBeVisible();
   await expect(page.locator("canvas").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Open positions" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Activity" })).toBeVisible();
@@ -637,7 +637,7 @@ test("demo: anyone can browse the demo account with no password, and it changes 
   await page.getByRole("link", { name: "Browse the demo" }).first().click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByText(/^Demo (account|data)\.$/)).toBeVisible();
-  await expect(page.getByText("Equity", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Equity now", { exact: true }).first()).toBeVisible();
 
   await page.goto("/app/settings");
   const panel = page.locator("section", { has: page.getByRole("heading", { name: "The demo account" }) });
