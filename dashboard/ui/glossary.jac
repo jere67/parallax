@@ -50,7 +50,7 @@ glob WIDTH: int = 288;
 glob EDGE: int = 12;
 
 """What `key` means, or "" for a word the glossary does not hold."""
-def:pub meaning_of(key: str) -> str {
+def meaning_of(key: str) -> str {
     return MEANINGS.get(key.lower(), "");
 }
 
