@@ -71,6 +71,21 @@ Even with a changed `ALPACA_BASE_URL`, the broker client refuses to send an orde
 See [Execution](/system/execution).
 :::
 
+## Database
+
+| Variable | Effect |
+| --- | --- |
+| `JAC_PG_VERSION` | The major version of the embedded Postgres. Set it only to match an existing database. |
+
+Jac 0.37.12 asks for Postgres 19, but it falls back to the newest major published for its embedded engine.
+That was 18 until Postgres 19.0.0 was published on 2026-11-19, so every Parallax database made before then was made by Postgres 18.
+A database opens only under the major that made it.
+An unpinned server on such a database now stops on start with "The data directory was initialized by PostgreSQL version 18, which is not compatible with this version 19.0".
+
+Hosts handle this in `launch.jac`: it reads the version from the data directory's `PG_VERSION` file and pins that version, and a new database gets Jac's own choice.
+On a laptop, check `~/.cache/jac/pg/main/PG_VERSION`.
+If it says `18`, export `JAC_PG_VERSION=18` in the shell that starts the server.
+
 ## Development and testing
 
 | Variable | Effect |
