@@ -9,7 +9,7 @@ related:
 
 The dashboard needs an account and shows the signed-in user's own agent.
 A visitor who is not signed in is sent to `/login?next=<path>` and comes back to that page after logging in.
-The landing page at `/` is the only public page.
+The landing page at `/` and the guide at `/guide` are the only public pages.
 
 The pages below show the portfolio, the research, runs, and decision trails, and every ticker on them links to the decision trail that explains it.
 The Screener, stock, and coin pages cover the whole market, whether or not your agent has looked at a stock or coin.
@@ -48,10 +48,26 @@ The footer repeats the disclaimer: the project trades simulated money, and nothi
 The Portfolio page answers one question: how is the agent doing against the market?
 Until the agent's paper trading starts (the [forward test](/guide/forward-test) for the team agent), it says so and shows what the agent's next step is.
 
-### Return since start
+It leads with a short summary and keeps the detail below it, so a newcomer can stop after the first panel.
+Every figure names the period it covers, and a word with a dotted underline shows its meaning when you point at it, focus it, or tap it.
+The [guide](#the-guide) at `/guide` explains each figure at more length.
 
-The large figure is the portfolio's equity, with the day's change beside it.
-The chart plots the cumulative return of three series from the start date:
+### At a glance
+
+One sentence says what the starting balance has become and how that compares with holding SPY over the same days.
+Four figures follow:
+
+| Figure | Meaning |
+| --- | --- |
+| Total return since the start | Equity against the starting balance, with the gain in dollars. |
+| Against the S&P 500 | Total return minus SPY buy-and-hold's, with SPY's own return beside it. |
+| What it holds | The number of open positions, the shares invested and in cash, and how many are add-ons. |
+| Latest run | The newest run's buys and sells, how many assets it researched, and a link to every decision. |
+
+### Value over time
+
+The large figure is the portfolio's equity now, labeled with its change on the latest day ("On Nov 27", or "Since yesterday's close" while the market is open).
+The chart plots the cumulative return of three series from the start date, and the line above it names the close its figures are for: the latest, or the one you point at.
 
 | Series | What it is |
 | --- | --- |
@@ -59,20 +75,18 @@ The chart plots the cumulative return of three series from the start date:
 | Equal-weight shortlist | The same daily shortlist, sized and gated the same way, without the agents' votes. |
 | SPY buy-and-hold | The whole starting balance in SPY on day one. |
 
-Below the chart, six figures:
+Below the chart, four figures:
 
 | Figure | Meaning |
 | --- | --- |
-| Total return | Equity against the starting balance. |
-| Against SPY | Total return minus SPY buy-and-hold's. |
 | Drawdown | The fall from the highest equity so far. New buys halt at 10%. |
-| Gross exposure | The value of all positions as a share of equity. The cap is 90%. |
-| Open P&L | Unrealized profit and loss of open positions. |
+| Invested | The value of all positions as a share of equity. The cap is 90%. |
+| Unrealized gain | Profit and loss of open positions. |
 | Cash | Cash in the account. |
 
-### Performance
+### Against the benchmarks
 
-A table compares the three series by total return, Sharpe ratio, maximum drawdown, and annualized volatility.
+A table compares the three series over the whole period by total return, Sharpe ratio, maximum drawdown, and annualized volatility.
 Sharpe here is the mean daily return over its standard deviation, times the square root of 252, with no risk-free rate.
 
 A ledger check under the table counts **bypasses** (broker orders the system did not place) and **drift** (quantity differences between the ledger and the broker) found by the nightly [reconciliation](/system/execution#reconciliation).
@@ -84,17 +98,26 @@ Bars show each sector's share of equity, with a marker at the 30% sector cap.
 
 ### Positions and activity
 
-The open positions table lists each holding with its quantity, entry price, last price, weight, profit and loss, and stop.
+The open positions table lists stocks first, then any crypto or options, each marked **Add-on**.
+Each row shows its quantity, entry price, last price, weight, profit and loss, and stop.
 Open a row to read the thesis the position was opened on, with a link to its decision trail.
 
-The Activity panel has two tabs: recent **Orders** with their fills, and **Closed trades** with realized profit and loss.
+The Activity panel stays folded until you choose **Show orders and closed trades**.
+It then has two tabs: recent **Orders** with their fills, and **Closed trades** with realized profit and loss.
+
+## The guide
+
+The guide at `/guide` is open to anyone, with or without an account.
+It covers what Parallax trades, how an agent decides, how performance is judged and why the demo history is not a result, how to read the Portfolio page, the steps to get each key, and a glossary of every term the pages explain.
+The front page, the demo account's banner, the setup steps, and the **More** menu link to it.
 
 ## Results
 
 The Results page answers: is the agent beating the baselines, and where does the result come from?
 It shows the evaluation the evening review stored after the last close, so it changes once a day.
 Until the first evening review after a run, it says that no results exist yet.
-The header labels the figures as live paper trading (or simulated demo data, on a server showing the [demo history](/guide/demo-data)), and names the evaluation's snapshot ID and when it was stored; the final report prints the same ID.
+The header labels the figures as live paper trading or simulated demo data, and names the evaluation's snapshot ID and when it was stored; the final report prints the same ID.
+On the [demo history](/guide/demo-data), a note says the figures are not a result.
 A figure with too few observations behind it reads **Not enough data**, with how many there are of how many it needs ([Too few observations](/system/evaluation#too-few-observations)).
 
 - **Against the baselines.** For SPY and the equal-weight shortlist: your agent's total return minus the baseline's, its 95% interval, and the gap in Sharpe ratios. The verdict reads **Ahead** or **Behind** only when the interval leaves out zero, and **Not clear yet** otherwise, which is normal with a few weeks of data.

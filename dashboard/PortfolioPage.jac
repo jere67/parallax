@@ -5,14 +5,17 @@ decision trail behind it."""
 import from "@jac/runtime" { Link }
 import from "react" { useEffect }
 import from "lucide-react" { ChevronRight }
-import from dashboard.ui.rpc { get_performance, get_portfolio }
+import from dashboard.ui.rpc { get_performance, get_portfolio, list_runs }
+import from dashboard.ui.glossary { Term }
 import from dashboard.ui.AgentSetup { AgentSetup }
 import from dashboard.ui.EquityChart { EquityChart }
-import from dashboard.ui.format { MISSING, count, day_et, day_long, day_short, money, price, num, order_label, pct, qty, signed_money, signed_pct, stamp_et, ticker_path, time_et, title, tone }
+import from dashboard.ui.format { MISSING, count, day_et, day_long, day_short, money, price, num, order_label, parse_day, pct, qty, signed_money, signed_pct, stamp_et, ticker_path, time_et, title, tone, weekday }
 
 # How often an open page asks for the account's value again; the server reads Alpaca at most
 # once a minute per portfolio (dashboard/live.jac).
 glob LIVE_POLL_MS: int = 60000;
+# A stock's asset class (models/assets.jac STOCKS; that module is server-side, since it uses `re`).
+glob STOCKS: str = "us_equity";
 import from dashboard.ui.parts {
     CARD,
     CARD_LIST,
@@ -33,11 +36,13 @@ import from dashboard.ui.parts {
     Delta,
     Loading,
     Overline,
+    PILL_BASE,
     Panel,
     SEGMENTS,
     Segment,
     Stat,
-    StatusBadge
+    StatusBadge,
+    TONE_QUIET
 }
 # Aliased: the endpoint bridge declares the wire classes under their own names.
 import from models.views {
@@ -45,6 +50,7 @@ import from models.views {
     PerformanceView as PerformanceData,
     PortfolioView as PortfolioData,
     PositionView as PositionData,
+    RunSummary as RunData,
     Series as SeriesData
 }
 
@@ -53,6 +59,14 @@ glob CELL: str = "min-w-0 bg-panel px-4 py-3.5";
 glob SECTOR_CAP: float = 0.30;
 glob STAT_ROWS: list[str] = ["Total return", "Sharpe", "Max drawdown", "Volatility"];
 glob SHORT_LABELS: dict[str, str] = {"team": "Agent", "equal_weight": "Equal wt", "spy": "SPY"};
+# The glossary entry behind each row and each benchmark column.
+glob ROW_TERMS: dict[str, str] = {"Total return": "total return", "Sharpe": "sharpe", "Max drawdown": "max drawdown", "Volatility": "volatility"};
+glob SERIES_TERMS: dict[str, str] = {"equal_weight": "equal weight", "spy": "spy"};
+# Each column's heading takes its line's color on the chart beside it, so the two read together.
+glob SERIES_DOTS: dict[str, str] = {"team": "--series-team", "equal_weight": "--series-ew", "spy": "--series-spy"};
+# Buy-side and sell-side actions, as a run's summary counts them.
+glob BUYS: list[str] = ["STRONG_BUY", "BUY", "ADD"];
+glob SELLS: list[str] = ["STRONG_SELL", "SELL", "TRIM"];
 
 def series_of(perf: PerformanceData | None, key: str) -> SeriesData | None {
     if perf is None {
@@ -72,90 +86,165 @@ def trail_link(day: str, ticker: str) -> str {
 }
 
 """A position's ticker, linked to the decision that opened it: an option's is its stock's decision,
-named first in its label ("AAPL $200 call, Dec 18, 2026")."""
-def TickerCell(ticker: str, day: str, sub: str = "", label: str = "") -> JsxElement {
+named first in its label ("AAPL $200 call, Dec 18, 2026"). A coin or an option is marked as an
+add-on, since Parallax is built around S&P 500 stocks."""
+def TickerCell(ticker: str, day: str, sub: str = "", label: str = "", asset_class: str = STOCKS) -> JsxElement {
     to = trail_link(day, label.split(" ")[0] if label else ticker);
     <div className="min-w-0">
-        {if to {
-            <Link to={to} className="font-semibold text-text hover:text-accent">{ticker}</Link>
-        } else {
-            <span className="font-semibold">{ticker}</span>
-        }}
+        <div className="flex items-center gap-1.5">
+            {if to {
+                <Link to={to} className="font-semibold text-text hover:text-accent">{ticker}</Link>
+            } else {
+                <span className="font-semibold">{ticker}</span>
+            }}
+            {if asset_class != STOCKS {
+                <span className={PILL_BASE + " " + TONE_QUIET}><Term term="add-on">Add-on</Term></span>
+            }}
+        </div>
         {if sub {
             <div className="truncate text-[11px] text-faint">{sub}</div>
         }}
     </div>
 }
 
-"""The headline: the account's equity in the display face with its day's change beside it,
-the way a quote reads, over the chart."""
+"""Stocks first, then the add-ons, each group in the order the server sent."""
+def stocks_first(positions: list[PositionData]) -> list[PositionData] {
+    return [p for p in positions if p.asset_class == STOCKS] + [p for p in positions if p.asset_class != STOCKS];
+}
+
+"""The newest weekday run, which covers stocks; a weekend run covers only the coins, an add-on.
+The newest run of any kind when there is no weekday one."""
+def latest_weekday(runs: list[RunData]) -> RunData | None {
+    for r in runs {
+        (y, m, d) = parse_day(r.run_date);
+        if weekday(y, m, d) not in [0, 6] {
+            return r;
+        }
+    }
+    return runs[0] if len(runs) > 0 else None;
+}
+
+"""How many of `run`'s decisions were one of `actions`."""
+def tally(run: RunData, actions: list[str]) -> int {
+    total = 0;
+    for a in actions {
+        total = total + run.actions.get(a, 0);
+    }
+    return total;
+}
+
+"""One figure of the summary: what it is, the figure, and a line saying what it means."""
+def GlanceFigure(label: any, value: str, note: any = None, tone_: str = "text-text") -> JsxElement {
+    <div className="min-w-0 bg-panel px-3 py-3 sm:px-4 sm:py-4">
+        <div className="text-[12px] font-medium leading-4 text-muted">{label}</div>
+        <div className={"num mt-1.5 text-[20px] font-medium leading-7 tracking-[-0.01em] sm:text-[24px] sm:leading-8 " + tone_}>{value}</div>
+        {if note {
+            <div className="mt-1 text-[12px] leading-[18px] text-muted">{note}</div>
+        }}
+    </div>
+}
+
+"""The page's opening: one sentence on how the account has done, then four figures a newcomer can
+read without the tables below. Each says which period it covers."""
+def Summary(view: PortfolioData, perf: PerformanceData | None, latest: RunData | None) -> JsxElement {
+    spy = series_of(perf, "spy");
+    spy_return: float | None = spy.total_return if spy is not None else None;
+    lead: float | None = None;
+    if view.total_return is not None and spy_return is not None {
+        lead = view.total_return - spy_return;
+    }
+    start = day_short(day_et(view.opened_at));
+    cash_share: float | None = view.cash / view.equity if view.equity else None;
+    adds = len([p for p in view.positions if p.asset_class != STOCKS]);
+    sentence = "Since " + start + ", your agent's " + money(view.starting_cash, 0) + " paper account has become " + money(view.equity, 0) + ", " + signed_pct(view.total_return) + ".";
+    if lead is not None {
+        sentence = sentence + " Holding SPY, an S&P 500 fund, over the same days returned " + signed_pct(spy_return) + ", so your agent is " + ("ahead" if lead >= 0 else "behind") + " by " + num(abs(lead) * 100.0, 2) + " percentage points.";
+    }
+    <Panel
+        title="At a glance"
+        aside={<Link to="/guide#portfolio" className="text-[12px] font-medium text-accent hover:underline">How to read this page</Link>}
+        pad={False}
+        className="border-t-2 border-t-accent/70"
+    >
+        <p className="px-4 pb-1 pt-3.5 text-[14px] leading-[22px] text-text">{sentence}</p>
+        <div className="mt-2.5 grid grid-cols-2 gap-px border-t border-line bg-line lg:grid-cols-4">
+            <GlanceFigure
+                label={<Term term="total return">{"Total return since " + start}</Term>}
+                value={signed_pct(view.total_return)}
+                tone_={tone(view.total_return)}
+                note={signed_money(view.total_pnl) + " on " + money(view.starting_cash, 0) + " of starting cash"}
+            />
+            <GlanceFigure
+                label={<Term term="against spy">Against the S&P 500</Term>}
+                value={signed_pct(lead)}
+                tone_={tone(lead)}
+                note={("SPY returned " + signed_pct(spy_return) + " over the same days") if spy_return is not None else "Shows after the first close"}
+            />
+            <GlanceFigure
+                label="What it holds"
+                value={count(len(view.positions), "position")}
+                note={pct(view.gross_exposure, 0) + " invested, " + pct(cash_share, 0) + " in cash" + ((", " + count(adds, "add-on")) if adds else "")}
+            />
+            {if latest is not None {
+                <GlanceFigure
+                    label={"Latest run, " + day_short(latest.run_date)}
+                    value={count(tally(latest, BUYS), "buy") + ", " + count(tally(latest, SELLS), "sell")}
+                    note={<>{count(latest.covered, "asset") + " researched. "}<Link to={"/app/runs/" + latest.run_date} className="font-medium text-accent hover:underline">See every decision</Link></>}
+                />
+            } else {
+                <GlanceFigure label="Latest run" value="None yet" note="Your agent runs at 7:30 a.m. New York time on trading days."/>
+            }}
+        </div>
+    </Panel>
+}
+
+"""The headline: the account's equity in the display face, and its change on the latest day,
+labeled as that day's so it is never read as the return since the start."""
 def Hero(view: PortfolioData) -> JsxElement {
     <div className="px-4 pt-4">
-        <Overline>Equity</Overline>
+        <Overline><Term term="equity">Equity now</Term></Overline>
         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className="display text-[40px] leading-[44px] text-text">{money(view.equity)}</span>
-            <Delta text={signed_pct(view.day_return)} value={view.day_return}/>
-            <span className={"num text-[13px] font-medium " + tone(view.day_pnl)}>{signed_money(view.day_pnl)}</span>
-            <span className="text-[11px] text-muted">{"since the close" if view.live_at else "on " + day_short(view.last_day)}</span>
+            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-[12px] text-muted"><Term term="today">{"Since yesterday's close" if view.live_at else "On " + day_short(view.last_day)}</Term></span>
+                <Delta text={signed_pct(view.day_return)} value={view.day_return}/>
+                <span className={"num text-[13px] font-medium " + tone(view.day_pnl)}>{signed_money(view.day_pnl)}</span>
+            </span>
         </div>
     </div>
 }
 
-"""The figures under the chart, in one hairline grid: six cells, so every row fills at two
-and at three across."""
-def Figures(view: PortfolioData, perf: PerformanceData | None) -> JsxElement {
-    team = series_of(perf, "team");
-    spy = series_of(perf, "spy");
-    lead: float | None = None;
-    if team is not None and spy is not None and team.total_return is not None and spy.total_return is not None {
-        lead = team.total_return - spy.total_return;
-    }
+"""The figures under the chart, in one hairline grid: four cells, so every row fills at two and
+at four across. The return since the start and the lead on SPY open the page, in the summary."""
+def Figures(view: PortfolioData) -> JsxElement {
     drawdown = view.drawdown;
     open_pnl = 0.0;
     for p in view.positions {
         open_pnl = open_pnl + (p.pnl or 0.0);
     }
     cash_share: float | None = view.cash / view.equity if view.equity else None;
-    <div className="grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-4">
         <div className={CELL}>
             <Stat
-                label="Total return"
-                value={signed_pct(view.total_return)}
-                tone={tone(view.total_return)}
-                sub={signed_money(view.total_pnl) + " since " + day_short(day_et(view.opened_at))}
-            />
-        </div>
-        <div className={CELL}>
-            <Stat
-                label="Against SPY"
-                value={signed_pct(lead)}
-                tone={tone(lead)}
-                sub={"SPY " + signed_pct(spy.total_return if spy is not None else None)}
-                hint="Your total return minus SPY buy-and-hold over the same sessions"
-            />
-        </div>
-        <div className={CELL}>
-            <Stat
-                label="Drawdown"
+                label={<Term term="drawdown"/>}
                 value={signed_pct(0.0 - drawdown) if drawdown is not None else MISSING}
                 tone={"text-down" if drawdown is not None and drawdown > 0.0001 else "text-text"}
-                sub={"Peak " + money(view.peak_equity)}
-                hint="From the highest close; new buys halt at 10%"
+                sub={"Below the peak of " + money(view.peak_equity, 0)}
             />
         </div>
         <div className={CELL}>
             <Stat
-                label="Gross exposure"
+                label={<Term term="invested"/>}
                 value={pct(view.gross_exposure, 1)}
-                sub={money(view.positions_value, 0) + " invested"}
+                sub={money(view.positions_value, 0) + " in positions"}
             />
         </div>
         <div className={CELL}>
             <Stat
-                label="Open P&L"
+                label={<Term term="unrealized">{"Unrealized gain"}</Term>}
                 value={signed_money(open_pnl)}
                 tone={tone(open_pnl)}
-                sub={count(len(view.positions), "position")}
+                sub={"On " + count(len(view.positions), "open position")}
             />
         </div>
         <div className={CELL}>
@@ -182,21 +271,25 @@ def stat_tone(s: SeriesData, row: str) -> str {
 }
 
 def StatsTable(perf: PerformanceData, view: PortfolioData) -> JsxElement {
-    <Panel title="Performance" pad={False}>
+    <Panel title="Against the benchmarks" aside={<span className="num">{"Since " + day_short(perf.start_day)}</span>} pad={False}>
         <div className="scroll-x">
             <table className="w-full max-md:[&_td]:px-2 max-md:[&_th]:px-2">
                 <thead>
                     <tr>
                         <th className={TH}></th>
                         {for s in perf.series {
-                            <th key={s.key} className={TH_NUM}>{SHORT_LABELS.get(s.key, s.label)}</th>
+                            <th key={s.key} className={TH_NUM}>
+                                <span style={{"color": "var(" + SERIES_DOTS.get(s.key, "--series-spy") + ")"}}>
+                                    <Term term={SERIES_TERMS.get(s.key, "")}>{SHORT_LABELS.get(s.key, s.label)}</Term>
+                                </span>
+                            </th>
                         }}
                     </tr>
                 </thead>
                 <tbody>
                     {for row in STAT_ROWS {
                         <tr key={row} className={ROW}>
-                            <td className="whitespace-nowrap border-b border-line/60 py-2.5 pl-4 pr-2 text-[13px] text-muted">{row}</td>
+                            <td className="whitespace-nowrap border-b border-line/60 py-2.5 pl-4 pr-2 text-[13px] text-muted"><Term term={ROW_TERMS[row]}>{row}</Term></td>
                             {for s in perf.series {
                                 <td key={s.key} className={TD_NUM + " " + stat_tone(s, row) + (" font-semibold" if s.key == "team" else "")}>
                                     {stat_value(s, row)}
@@ -208,7 +301,7 @@ def StatsTable(perf: PerformanceData, view: PortfolioData) -> JsxElement {
             </table>
         </div>
         <p className="border-t border-line px-4 py-2.5 text-[12px] text-faint">
-            {count(view.sessions, "session") + " since " + day_long(perf.start_day) + ". Sharpe and volatility are annualized from daily returns."}
+            {count(view.sessions, "session") + " since " + day_long(perf.start_day) + ". Each column is a whole-period figure, not today's. Sharpe and volatility are annualized from daily returns."}
         </p>
         <p className="flex items-start gap-2 border-t border-line px-4 py-2.5 text-[12px]">
             <span className={"mt-[5px] size-1.5 shrink-0 rounded-full " + ("bg-up" if view.bypasses == 0 and view.drift == 0 else "bg-down")}></span>
@@ -269,7 +362,7 @@ the thesis and the rest."""
 def PositionCard(p: PositionData, opened: bool, toggle: Callable[[], None]) -> JsxElement {
     <li data-testid="position-card" className={CARD}>
         <div className="flex items-start justify-between gap-3">
-            <TickerCell ticker={p.ticker} day={p.decision_day} sub={p.label or p.sector} label={p.label}/>
+            <TickerCell ticker={p.ticker} day={p.decision_day} sub={p.label or p.sector} label={p.label} asset_class={p.asset_class}/>
             <div className="shrink-0 text-right">
                 <div className="num text-[13px]">{money(p.market_value, 0)}</div>
                 <div className={"num text-[12px] " + tone(p.pnl_pct)}>{signed_pct(p.pnl_pct)}</div>
@@ -316,8 +409,10 @@ def PositionCard(p: PositionData, opened: bool, toggle: Callable[[], None]) -> J
     </li>
 }
 
-def PositionsTable(positions: list[PositionData]) -> JsxElement {
+def PositionsTable(held: list[PositionData]) -> JsxElement {
     has opened: str = "";
+
+    positions = stocks_first(held);
 
     def toggle(ticker: str) {
         opened = "" if opened == ticker else ticker;
@@ -342,12 +437,12 @@ def PositionsTable(positions: list[PositionData]) -> JsxElement {
                                 <th className={TH_NUM}>Avg cost</th>
                                 <th className={TH_NUM}>Last</th>
                                 <th className={TH_NUM}>Value</th>
-                                <th className={TH_NUM}>Weight</th>
-                                <th className={TH_NUM}>Unrealized</th>
+                                <th className={TH_NUM}><Term term="weight">Weight</Term></th>
+                                <th className={TH_NUM}><Term term="unrealized">Unrealized</Term></th>
                                 <th className={TH_NUM}>Return</th>
-                                <th className={TH_NUM}>Stop</th>
+                                <th className={TH_NUM}><Term term="stop">Stop</Term></th>
                                 <th className={TH_NUM}>To stop</th>
-                                <th className={TH_NUM}>Time stop</th>
+                                <th className={TH_NUM}><Term term="time stop">Time stop</Term></th>
                                 <th className={TH_NUM}>Opened</th>
                             </tr>
                         </thead>
@@ -367,7 +462,7 @@ def PositionsTable(positions: list[PositionData]) -> JsxElement {
                                                     className={"transition-[rotate] duration-150 ease-out motion-reduce:transition-none " + ("rotate-90" if opened == p.ticker else "")}
                                                 />
                                             </button>
-                                            <TickerCell ticker={p.ticker} day={p.decision_day} sub={p.label or p.sector} label={p.label}/>
+                                            <TickerCell ticker={p.ticker} day={p.decision_day} sub={p.label or p.sector} label={p.label} asset_class={p.asset_class}/>
                                         </div>
                                     </td>
                                     <td className={TD_NUM}>{qty(p.qty)}</td>
@@ -485,7 +580,7 @@ def OrdersTable(orders: list[OrderData]) -> JsxElement {
 def ClosedCard(p: PositionData) -> JsxElement {
     <li data-testid="closed-card" className={CARD}>
         <div className="flex items-start justify-between gap-3">
-            <TickerCell ticker={p.ticker} day={p.decision_day} sub={p.label or p.sector} label={p.label}/>
+            <TickerCell ticker={p.ticker} day={p.decision_day} sub={p.label or p.sector} label={p.label} asset_class={p.asset_class}/>
             <div className="shrink-0 text-right">
                 <div className={"num text-[13px] " + tone(p.pnl)}>{signed_money(p.pnl)}</div>
                 <div className={"num text-[12px] " + tone(p.pnl_pct)}>{signed_pct(p.pnl_pct)}</div>
@@ -524,14 +619,14 @@ def ClosedTable(closed: list[PositionData]) -> JsxElement {
                         <th className={TH_NUM}>Shares sold</th>
                         <th className={TH_NUM}>Avg cost</th>
                         <th className={TH_NUM}>Exit</th>
-                        <th className={TH_NUM}>Realized</th>
+                        <th className={TH_NUM}><Term term="realized">Realized</Term></th>
                         <th className={TH_NUM}>Return</th>
                     </tr>
                 </thead>
                 <tbody>
                     {for p in closed {
                         <tr key={p.ticker + p.opened_at} className={ROW + " group"}>
-                            <td className={TD + FROZEN_CELL}><TickerCell ticker={p.ticker} day={p.decision_day} sub={p.label or p.sector} label={p.label}/></td>
+                            <td className={TD + FROZEN_CELL}><TickerCell ticker={p.ticker} day={p.decision_day} sub={p.label or p.sector} label={p.label} asset_class={p.asset_class}/></td>
                             <td className={TD_NUM + " text-muted"}>{day_short(day_et(p.opened_at))}</td>
                             <td className={TD_NUM + " text-muted"}>{day_short(day_et(p.closed_at))}</td>
                             <td className={TD_NUM}>{qty(p.entry_qty)}</td>
@@ -547,9 +642,21 @@ def ClosedTable(closed: list[PositionData]) -> JsxElement {
     </div>
 }
 
+"""Every order and closed trade: the detail a newcomer can skip, so it stays folded until asked for."""
 def Activity(view: PortfolioData) -> JsxElement {
-    has tab: str = "orders";
+    has tab: str = "orders",
+        shown: bool = False;
 
+    if not shown {
+        return <Panel
+            title="Activity"
+            aside={<button type="button" onClick={lambda { shown = True; }} className="press inline-flex min-h-11 items-center text-[12px] font-medium text-accent hover:underline md:min-h-0">Show orders and closed trades</button>}
+        >
+            <p className="text-[13px] leading-5 text-muted">
+                {count(len(view.orders), "order") + " sent to the paper account and " + count(len(view.closed), "closed trade") + ", newest first."}
+            </p>
+        </Panel>;
+    }
     tabs = <div className={SEGMENTS}>
         <Segment label="Orders" count={len(view.orders)} active={tab == "orders"} pick={lambda { tab = "orders"; }}/>
         <Segment label="Closed trades" count={len(view.closed)} active={tab == "closed"} pick={lambda { tab = "closed"; }}/>
@@ -562,6 +669,7 @@ def Activity(view: PortfolioData) -> JsxElement {
 def:pub PortfolioPage -> JsxElement {
     has view: PortfolioData | None = None,
         perf: PerformanceData | None = None,
+        latest: RunData | None = None,
         error: str = "";
 
     useEffect(lambda {
@@ -572,6 +680,8 @@ def:pub PortfolioPage -> JsxElement {
                 if active { view = fresh; }
                 found = await get_performance();
                 if active { perf = found; }
+                runs = await list_runs();
+                if active { latest = latest_weekday(runs); }
             } except Exception as e {
                 if active { error = str(e); }
             }
@@ -604,14 +714,16 @@ def:pub PortfolioPage -> JsxElement {
         <header className="flex flex-col gap-2">
             <Overline className="num">{("Paper account · live at " + time_et(view.live_at)) if view.live_at else ("Paper account · " + day_long(view.last_day) + " close")}</Overline>
             <h1 className="display text-[36px] leading-10 text-text">Your portfolio</h1>
-            <p className="max-w-[600px] text-[13px] leading-5 text-muted">
-                Five specialists research each stock, the Arbiter decides, and the risk gate sizes every order.
-                The account is marked at each close against SPY and an equal-weight basket of the same shortlist.
+            <p className="max-w-[640px] text-[13px] leading-5 text-muted max-sm:hidden">
+                {"What your agent's paper account is worth, how it compares with the market, and what it holds. A dotted word shows its meaning when you point at it or tap it, and the "}
+                <Link to="/guide" className="font-medium text-accent hover:underline">guide</Link>
+                {" explains how your agent decides."}
             </p>
         </header>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Summary view={view} perf={perf} latest={latest}/>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_372px]">
             <Panel
-                title="Return since start"
+                title="Value over time"
                 aside={<span className="num">{"Since " + day_short(perf.start_day) if perf is not None and perf.started else ""}</span>}
                 pad={False}
                 fill={True}
@@ -622,7 +734,7 @@ def:pub PortfolioPage -> JsxElement {
                         <EquityChart series={perf.series} starting_cash={perf.starting_cash}/>
                     </div>
                 }}
-                <Figures view={view} perf={perf}/>
+                <Figures view={view}/>
             </Panel>
             <div className="flex flex-col gap-6">
                 {if perf is not None and perf.started {
@@ -631,7 +743,7 @@ def:pub PortfolioPage -> JsxElement {
                 <SectorExposure positions={view.positions}/>
             </div>
         </div>
-        <PositionsTable positions={view.positions}/>
+        <PositionsTable held={view.positions}/>
         <Activity view={view}/>
     </div>
 }

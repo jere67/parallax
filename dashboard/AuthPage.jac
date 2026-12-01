@@ -6,7 +6,7 @@ so the page does not offer one."""
 import from "@jac/runtime" { Link, Navigate, SignupResult, jacIsLoggedIn, jacLogin, jacSignup, useLocation, useNavigate }
 import from "lucide-react" { Eye, EyeOff }
 import from dashboard.ui.brand { DISCLAIMER, PRODUCT, ThemeSwitch, Wordmark }
-import from dashboard.ui.demo { DEMO_ACCOUNT, sign_in_demo }
+import from dashboard.ui.demo { DEMO_ACCOUNT, PREPARING, sign_in_demo }
 
 glob MIN_PASSWORD: int = 8;
 glob FIELD: str = "min-h-11 w-full rounded-md border border-line-strong bg-bg px-3 text-text outline-none transition-colors duration-150 focus:border-accent max-md:text-[16px]";
@@ -72,6 +72,9 @@ def:pub AuthPage(creating: bool = False) -> JsxElement {
         try {
             if demo {
                 error = await sign_in_demo();
+                if error == PREPARING {
+                    error = "The demo account is being set up, which takes a minute or two after the server starts. Try again shortly.";
+                }
                 if not error {
                     nav(next_page(search, "/app"), {"replace": True});
                 }

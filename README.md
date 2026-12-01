@@ -1,6 +1,7 @@
 # Parallax
 
 A Jac multi-agent system that screens the S&P 500 every trading day, researches a shortlist from free data sources, decides through a stochastic consensus of specialist agents, and trades on Alpaca paper accounts.
+S&P 500 stocks are the core; crypto and options are optional add-ons that an account turns on.
 Every user has their own agent, running on their own API keys.
 Every report, vote, decision, risk check, and order is logged and shown to the user whose agent made it, on a dashboard that needs an account.
 The Jac project is still named `trading-agent` internally.

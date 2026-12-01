@@ -3,37 +3,14 @@ trading and the asset classes it trades, and change a password. Keys only ever t
 the server sends back, which is a hint and the time each was checked."""
 import from "@jac/runtime" { jacLogout, useNavigate }
 import from "react" { useEffect }
-import from "lucide-react" { Check, ChevronDown, ExternalLink }
+import from "lucide-react" { Check, ChevronDown }
+import from dashboard.ui.keys { ALPACA_STEPS, ALPACA_URL, FINNHUB_STEPS, FINNHUB_URL, KeySteps, OPENROUTER_STEPS, OPENROUTER_URL }
 import from dashboard.ui.brand { DOCS_URL }
 import from dashboard.ui.format { stamp_et }
 import from dashboard.ui.parts { ErrorBox, Loading, Panel, TAP_BUTTON, TAP_INPUT, TAP_QUIET }
 import from dashboard.ui.rpc { get_agent_settings, get_export_part, get_transfer_status, remove_agent_keys, save_agent_keys, send_transfer_part, set_asset_classes, set_paper_trading, start_export, start_my_run, start_transfer }
 import from models.accounts { AgentReply, AgentSettings as SettingsData, ExportReady, KeyStatus as KeyData, KeysReply, TransferStatus }
 
-# Where each provider makes its keys. A page that needs an account sends a signed-out visitor to
-# sign in or sign up, then back to it.
-glob ALPACA_URL: str = "https://app.alpaca.markets/paper/dashboard/overview";
-glob ALPACA_SIGNUP_URL: str = "https://app.alpaca.markets/signup";
-glob OPENROUTER_URL: str = "https://openrouter.ai/settings/keys";
-glob OPENROUTER_CREDITS_URL: str = "https://openrouter.ai/settings/credits";
-glob FINNHUB_URL: str = "https://finnhub.io/dashboard";
-glob FINNHUB_SIGNUP_URL: str = "https://finnhub.io/register";
-
-"""How to make each provider's key, in order. A step's `href` is a page it names; `label` is its link text."""
-glob ALPACA_STEPS: list[dict[str, str]] = [
-    {"text": "Sign up for Alpaca, or log in.", "label": "Sign up", "href": ALPACA_SIGNUP_URL},
-    {"text": "Open the paper dashboard below. The account menu at the top left should say Paper, not Live."},
-    {"text": "Under API Keys, choose Generate New Keys. Copy the key ID and the secret; Alpaca shows the secret only once."}
-];
-glob OPENROUTER_STEPS: list[dict[str, str]] = [
-    {"text": "Open the keys page below, and sign up or log in. An account is free."},
-    {"text": "Choose Create Key, name it Parallax, and copy the key. OpenRouter shows it only once."},
-    {"text": "Optional: buy the one-time $10 credit, which raises the free-model limit from 50 to 1,000 requests a day. A full run uses about 460.", "label": "Buy credits", "href": OPENROUTER_CREDITS_URL}
-];
-glob FINNHUB_STEPS: list[dict[str, str]] = [
-    {"text": "Sign up for a free Finnhub account, and confirm your email.", "label": "Sign up", "href": FINNHUB_SIGNUP_URL},
-    {"text": "Open the dashboard below. Your API key is at the top; copy it."}
-];
 glob PASSWORD_URL: str = "/user/password";
 glob EXPORT_GUIDE_URL: str = DOCS_URL + "guide/deploy#bring-your-records-along";
 # Base64 characters sent per request: JacHammer's proxy refuses a body over 1 MiB
@@ -79,33 +56,6 @@ def KeyInput(label: str, value: str, connected: bool, change: Callable[[str], No
             className={TAP_INPUT + " w-full font-mono"}
         />
     </label>
-}
-
-"""A link that opens a provider's page in a new tab."""
-def OutLink(href: str, children: any = None) -> JsxElement {
-    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
-        {children}<ExternalLink size={11} strokeWidth={2} aria-hidden="true"/>
-    </a>
-}
-
-"""The numbered steps to make a provider's key, then a button to the page that makes it."""
-def KeySteps(steps: list[dict[str, str]], url: str, url_label: str) -> JsxElement {
-    <div className="flex flex-col gap-3">
-        <ol className="flex flex-col gap-2">
-            {for (i, step) in enumerate(steps) {
-                <li key={i} className="flex gap-2 text-[12px] leading-[18px] text-muted">
-                    <span className="num flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-accent/15 text-[11px] font-medium text-accent" aria-hidden="true">{str(i + 1)}</span>
-                    <span>
-                        {step["text"]}
-                        {if step.get("href") { <span>{" "}<OutLink href={step["href"]}>{step["label"]}</OutLink></span> }}
-                    </span>
-                </li>
-            }}
-        </ol>
-        <a href={url} target="_blank" rel="noopener noreferrer" className={TAP_QUIET + " w-full"}>
-            {url_label}<ExternalLink size={13} strokeWidth={2} aria-hidden="true"/>
-        </a>
-    </div>
 }
 
 """How to get a provider's key: laid out while it has none, and folded under "Need a new key?" once
@@ -397,7 +347,7 @@ def AssetsPanel(settings: SettingsData, done: Callable[[SettingsData, str], None
     on = [a for a in settings.assets if a.enabled];
     <Panel title="Asset classes" aside={<span className="font-medium text-muted">{f"{len(on)} of {len(settings.assets)}"}</span>}>
         <div className="flex flex-col gap-3">
-            <p className="text-[13px] leading-5 text-muted">{"The demo agent trades every kind of asset an agent can: stocks and funds on weekdays, coins every day, and calls and puts on its panel's views. Your own agent trades only the kinds you turn on." if read_only else ("The team's agent" if settings.managed else "Your agent") + " researches and trades only the kinds of assets turned on here, from its next morning run. Turning one off never sells what it holds."}</p>
+            <p className="text-[13px] leading-5 text-muted">{"Parallax is built around S&P 500 stocks. Crypto and options are optional add-ons, which the demo agent has on: it trades coins every day, and calls and puts on its panel's views. Your own agent trades only the kinds you turn on." if read_only else ("The team's agent" if settings.managed else "Your agent") + " researches and trades only the kinds of assets turned on here, from its next morning run. S&P 500 stocks are the core; crypto and options are optional add-ons. Turning one off never sells what it holds."}</p>
             <ul className="flex flex-col divide-y divide-line rounded-md border border-line">
                 {[
                     <li key={a.name} className="flex items-start justify-between gap-4 px-3 py-3">

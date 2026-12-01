@@ -36,7 +36,9 @@ def set_up_demo(c: JacTestClient) -> str {
 test "the demo account opens with no password, shows made-up history, and changes nothing" {
     c = server();
     try {
-        assert call(c, "open_demo")["token"] == "";
+        early = call(c, "open_demo");
+        # Asked before the account exists, it says the server is still making it.
+        assert early["token"] == "" and early["preparing"], early;
         assert set_up_demo(c) == "";
         signed = call(c, "open_demo");
         assert signed["token"], signed;

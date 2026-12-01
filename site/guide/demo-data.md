@@ -90,6 +90,7 @@ Two scheduled jobs set it up, a minute at a time:
 
 - `demo_account_job` writes a record of the demo account on `root.shared`, then makes the `demo` user with a random password no one is told, and records its ids.
   The `open_demo` endpoint hands out a sign-in token for that user instead of a password.
+  A visitor who opens `/demo` before then, as the first visitor to a sleeping free host often does, sees that the account is being set up, and the page opens it by itself once it is ready.
   If someone signed up as `demo` before the record was written, that account is left alone and the demo sign-in stays off; the server log says so.
 - `demo_history_job` simulates the history once, outside demo mode, ending on the weekday before the day it runs.
   The portfolio records which version of the history it holds (`DEMO_VERSION` in `dashboard/demo.jac`).

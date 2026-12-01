@@ -2,14 +2,14 @@
 layout: home
 title: Parallax docs
 titleTemplate: false
-description: How Parallax screens the S&P 500, researches a shortlist, decides through a consensus of specialist agents, and trades on Alpaca paper accounts.
+description: How Parallax screens the S&P 500, researches a shortlist, decides through a consensus of specialist agents, and trades on Alpaca paper accounts, with crypto and options as optional add-ons.
 ---
 
 <section class="hero">
 <div>
 <p class="hero-overline">EECS 449 · Fall 2026</p>
 <h1 class="hero-title display">A trading desk of agents, <em>with every decision on file.</em></h1>
-<p class="hero-lede">Parallax gives each user an agent that screens the S&amp;P 500 every trading day, researches a shortlist from free data sources, decides through a stochastic consensus of five specialist agents, and, if its owner turns it on, trades on that user's Alpaca paper account. Every report, vote, risk check, and order is recorded and shown to the user whose agent made it.</p>
+<p class="hero-lede">Parallax gives each user an agent that screens the S&amp;P 500 every trading day, researches a shortlist from free data sources, decides through a stochastic consensus of five specialist agents, and, if its owner turns it on, trades on that user's Alpaca paper account. Crypto and options are optional add-ons an account can turn on. Every report, vote, risk check, and order is recorded and shown to the user whose agent made it.</p>
 <div class="hero-actions">
 <a class="btn btn-primary" href="./guide/quickstart">Run it locally <Icon name="arrow-right" /></a>
 <a class="btn" href="./system/architecture">How it works</a>

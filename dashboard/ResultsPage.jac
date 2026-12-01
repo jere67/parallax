@@ -9,6 +9,7 @@ import from dashboard.ui.rpc { get_evaluation }
 import from dashboard.ui.format { MISSING, count, day_long, day_short, num, pct, signed, signed_pct, stamp_et, title, tone }
 import from dashboard.ui.parts { Empty, ErrorBox, Loading, Overline, PILL_BASE, Panel, ROW, TD, TD_NUM, TH, TH_NUM, TONE_DOWN, TONE_QUIET, TONE_UP }
 import from dashboard.ui.evidence { Provenance, Thin, enough, sessions_needed, votes_needed }
+import from dashboard.ui.glossary { Term }
 # Aliased: the endpoint bridge declares the wire classes under their own names.
 import from models.evaluation {
     ArbiterResult as ArbiterData,
@@ -100,15 +101,15 @@ def SeriesTable(series: list[SeriesData]) -> JsxElement {
             </thead>
             <tbody>
                 <tr className={ROW}>
-                    <td className={TD + " text-muted max-sm:whitespace-normal"}>Total return</td>
+                    <td className={TD + " text-muted max-sm:whitespace-normal"}><Term term="total return">Total return</Term></td>
                     {for s in series { <td key={s.key} className={TD_NUM + " " + tone(s.total_return)}>{signed_pct(s.total_return)}</td> }}
                 </tr>
                 <tr className={ROW}>
-                    <td className={TD + " text-muted max-sm:whitespace-normal"}>Sharpe</td>
+                    <td className={TD + " text-muted max-sm:whitespace-normal"}><Term term="sharpe">Sharpe</Term></td>
                     {for s in series { <td key={s.key} className={TD_NUM}>{num(s.sharpe, 2)}</td> }}
                 </tr>
                 <tr className={ROW}>
-                    <td className={TD + " text-muted max-sm:whitespace-normal"}>Max drawdown</td>
+                    <td className={TD + " text-muted max-sm:whitespace-normal"}><Term term="max drawdown">Max drawdown</Term></td>
                     {for s in series { <td key={s.key} className={TD_NUM}>{pct(s.max_drawdown)}</td> }}
                 </tr>
             </tbody>
@@ -125,7 +126,7 @@ def Baselines(e: EvaluationData) -> JsxElement {
         }}
         {if len(e.series) > 0 { <SeriesTable series={e.series}/> }}
         <p className="border-t border-line px-4 py-2.5 text-[12px] text-faint">
-            Excess return is your agent's total return minus the baseline's over the sessions both marked. A result is clear only when its interval leaves out zero.
+            <Term term="excess return">Excess return</Term>{" is your agent's total return minus the baseline's over the sessions both marked. A result is clear only when its interval leaves out zero."}
         </p>
     </Panel>
 }
@@ -187,7 +188,7 @@ def gap_text(c: CalibrationData) -> str {
 }
 
 def Specialists(rows: list[CalibrationData]) -> JsxElement {
-    <Panel title="Specialist calibration" anchor="calibration" aside={<Link to="/app/specialists" className="text-accent hover:underline">Recent votes</Link>} pad={False}>
+    <Panel title={<Term term="calibration">Specialist calibration</Term>} anchor="calibration" aside={<Link to="/app/specialists" className="text-accent hover:underline">Recent votes</Link>} pad={False}>
         {if len(rows) == 0 {
             <p className="px-4 py-4 text-[13px] text-muted">No vote has been scored yet. Votes are scored when their window closes, usually ten sessions after the run.</p>
         } else {
@@ -198,7 +199,7 @@ def Specialists(rows: list[CalibrationData]) -> JsxElement {
                             <th className={TH}>Specialist</th>
                             <th className={TH_NUM + " max-sm:hidden"}>Votes</th>
                             <th className={TH_NUM}>Confidence</th>
-                            <th className={TH_NUM}>Hit rate</th>
+                            <th className={TH_NUM}><Term term="hit rate">Hit rate</Term></th>
                             <th className={TH_NUM}>Gap</th>
                         </tr>
                     </thead>
@@ -291,9 +292,18 @@ def:pub ResultsPage -> JsxElement {
                 {if found.snapshot { <span>{"Snapshot " + found.snapshot + ", stored " + stamp_et(found.as_of)}</span> }}
             </div>
             <p className="max-w-[640px] text-[13px] leading-5 text-muted">
-                How your agent did against SPY and an equal-weight basket of the same shortlist, and where the result came from.
-                Intervals are 95%; with a few weeks of data most will be wide.
+                {"How your agent did against "}<Term term="spy">SPY</Term>{" and an "}<Term term="equal weight">equal-weight basket of the same shortlist</Term>{", and where the result came from. "}
+                <Term term="interval">Intervals are 95%</Term>{"; with a few weeks of data most will be wide. "}
+                <Link to="/guide#measure" className="font-medium text-accent hover:underline">How results are judged</Link>
             </p>
+            {if found.demo {
+                <p className="max-w-[640px] rounded-md border border-warn/35 bg-warn/10 px-3 py-2 text-[13px] leading-5 text-text" role="note">
+                    <span className="font-semibold text-warn">Not a result.</span>
+                    {" These figures come from the demo's made-up history, so they show how this page reads, not how Parallax performs. Only an account's own paper trading is evaluated."}
+                </p>
+            } else {
+                <p className="max-w-[640px] text-[12px] leading-[18px] text-faint">{"Measured on this account's own paper trading since " + day_long(found.start_day) + "."}</p>
+            }}
         </header>
         <Baselines e={found}/>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

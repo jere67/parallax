@@ -54,10 +54,13 @@ node DemoLogin {
         root_id: str = "";
 }
 
-"""What asking to browse the demo account got: a sign-in token, or why there is none yet."""
+"""What asking to browse the demo account got: a sign-in token, or why there is none yet.
+`preparing` is set while the server is still making the account, which takes a minute or two
+after it starts, so a page can wait and ask again rather than show an error."""
 obj DemoSignIn {
     has token: str = "",
-        message: str = "";
+        message: str = "",
+        preparing: bool = False;
 }
 
 """One asset class on the settings page: whether the agent trades it, and what that means."""
