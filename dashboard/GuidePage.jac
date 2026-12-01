@@ -192,13 +192,17 @@ def:pub GuidePage -> JsxElement {
             <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 sm:px-6 lg:px-8">
                 <Wordmark/>
                 <div className="ml-auto flex items-center gap-1.5 sm:gap-2.5">
-                    <span className="hidden sm:block"><ThemeSwitch/></span>
+                    <ThemeSwitch/>
                     {if signed_in {
-                        <Link to="/app" className={PRIMARY}>Open your agent</Link>
+                        <Link to="/app" className={PRIMARY + " whitespace-nowrap"}>Open your agent</Link>
                     } else {
                         <>
-                            <Link to="/demo" className="press inline-flex min-h-11 items-center rounded-md px-3 text-[13px] font-medium text-text hover:bg-hover md:min-h-9">Browse the demo</Link>
-                            <Link to="/signup" className={PRIMARY}>Create account</Link>
+                            <Link to="/demo" className="press inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-3 text-[13px] font-medium text-text hover:bg-hover md:min-h-9">
+                                <span className="sm:hidden">Demo</span><span className="hidden sm:inline">Browse the demo</span>
+                            </Link>
+                            <Link to="/signup" className={PRIMARY + " whitespace-nowrap"}>
+                                <span className="sm:hidden">Sign up</span><span className="hidden sm:inline">Create account</span>
+                            </Link>
                         </>
                     }}
                 </div>
