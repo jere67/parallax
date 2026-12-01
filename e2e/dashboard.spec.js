@@ -284,6 +284,12 @@ test("decision: a decision the risk gate blocked says so, and has no order", asy
   expect(blocked.orders.filter((o) => o.purpose !== "stop")).toEqual([]);
 
   await page.goto(`/app/runs/${blocked.run_date}/${blocked.ticker}`);
+  const outcome = page.getByTestId("decision-outcome");
+  await expect(outcome).toContainText("No trade: the risk gate blocked the order");
+  const failedRule = blocked.gate.rules.filter((rule) => !rule.passed).at(-1);
+  if (failedRule) {
+    await expect(outcome).toContainText(failedRule.rule);
+  }
   const strip = page.getByRole("navigation", { name: "Decision trail" });
   await expect(strip.getByText("Gate blocked", { exact: true })).toBeVisible();
   await expect(strip.getByText("no order sent")).toBeVisible();
@@ -294,6 +300,32 @@ test("decision: a decision the risk gate blocked says so, and has no order", asy
     await expect(page.locator("#orders").getByTestId("no-orders")).toContainText("the risk gate blocked");
   }
   await expect(page.locator("#orders").getByText("Broker rejected")).toHaveCount(0);
+  await fitsWidth(page);
+});
+
+test("decision: the header distinguishes a zero-share recommendation from a filled trade", async ({ page, request }) => {
+  const account = await logIn(page, "outcomes");
+  const call = api(request, account);
+  let zero = null;
+  let filled = null;
+  for (const summary of await call("list_runs")) {
+    const run = await call("get_run", { run_date: summary.run_date });
+    const zeroRow = run.rows.find((row) => ["BUY", "ADD", "TRIM", "SELL"].includes(row.action) && !row.gate_outcome);
+    const filledRow = run.rows.find((row) => row.filled_qty > 0);
+    zero ??= zeroRow && { ...zeroRow, run_date: run.run_date };
+    filled ??= filledRow && { ...filledRow, run_date: run.run_date };
+    if (zero && filled) {
+      break;
+    }
+  }
+  expect(zero, "the demo history has a recommendation sized to zero shares").toBeTruthy();
+  expect(filled, "the demo history has a filled trade").toBeTruthy();
+
+  await page.goto(`/app/runs/${zero.run_date}/${zero.ticker}`);
+  await expect(page.getByTestId("decision-outcome")).toContainText("No trade: position sizing calculated 0 shares.");
+  await page.goto(`/app/runs/${filled.run_date}/${filled.ticker}`);
+  await expect(page.getByTestId("decision-outcome")).toContainText(/Bought|Sold/);
+  await expect(page.getByTestId("decision-outcome")).not.toContainText("No trade");
   await fitsWidth(page);
 });
 

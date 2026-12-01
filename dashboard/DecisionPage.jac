@@ -103,6 +103,45 @@ def TickerNav(trail: TrailData) -> JsxElement {
     </div>
 }
 
+"""The recorded trade outcome, distinct from what the panel recommended."""
+def trade_outcome(trail: TrailData) -> str {
+    for o in trail.orders {
+        if o.purpose != "stop" and o.filled_qty > 0 {
+            verb = "Bought" if o.side == "buy" else "Sold";
+            return verb + " " + qty(o.filled_qty) + (" of " + qty(o.qty) + " ordered" if o.filled_qty < o.qty else "") + ".";
+        }
+    }
+    for o in trail.orders {
+        if o.purpose == "stop" {
+            continue;
+        }
+        if o.status == "rejected" {
+            return "No trade: the broker rejected the order." if o.broker_order_id else "No trade: the order was not sent.";
+        }
+        if o.status == "canceled" {
+            return "No trade: the order was canceled before any fill.";
+        }
+        return "Order sent; no shares filled yet.";
+    }
+    if trail.gate is not None {
+        if trail.gate.outcome == "rejected" {
+            failed = [r.rule for r in trail.gate.rules if not r.passed];
+            return "No trade: the risk gate blocked the order" + (" (" + failed[-1] + ")" if failed else "") + ".";
+        }
+        return "No trade recorded after the risk gate approved the order.";
+    }
+    if trail.mode != "auto" {
+        return "No trade recorded; this account is in insight mode.";
+    }
+    if not trail.executed_at {
+        return "No trade yet: the trading step has not run.";
+    }
+    if trail.decision is not None and trail.decision.action in ("BUY", "ADD", "TRIM", "SELL") {
+        return "No trade: position sizing calculated 0 shares.";
+    }
+    return "No trade: the decision was to hold.";
+}
+
 """The entity header: a monogram tile, the ticker in the display face, and the decision with
 its conviction at the right; the Arbiter's thesis reads under it as the page's summary."""
 def Hero(trail: TrailData) -> JsxElement {
@@ -136,6 +175,11 @@ def Hero(trail: TrailData) -> JsxElement {
                 </div>
             }}
         </div>
+        {if d is not None {
+            <p data-testid="decision-outcome" className="max-w-[680px] rounded-md border border-line bg-panel px-3 py-2 text-[13px] text-text">
+                <span className="font-semibold">Trade outcome:</span>{" " + trade_outcome(trail)}
+            </p>
+        }}
         <dl data-testid="trail-ids" className="num flex flex-wrap gap-x-5 gap-y-1 text-[12px]">
             <div className="flex items-baseline gap-1.5">
                 <dt className="text-faint">Run</dt>
