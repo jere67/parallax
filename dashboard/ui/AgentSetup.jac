@@ -67,7 +67,11 @@ def:pub AgentSetup -> JsxElement {
     <div className="rise mx-auto flex max-w-[640px] flex-col gap-6">
         <header>
             <h1 className="display text-[36px] leading-10 text-text">Set up your agent</h1>
-            <p className="mt-1 text-[13px] leading-5 text-muted">Your portfolio appears here after its first trading day closes.</p>
+            <p className="mt-1 text-[13px] leading-5 text-muted">
+                {"Your portfolio appears here after its first trading day closes. The "}
+                <Link to="/guide#setup" className="font-medium text-accent hover:underline">step-by-step guide</Link>
+                {" shows where to get each key, in about fifteen minutes."}
+            </p>
         </header>
         <ol className="rounded-md border border-line bg-panel">
             <Step number={1} done={settings.ready} current={not settings.ready} title="Connect your keys">
@@ -75,7 +79,7 @@ def:pub AgentSetup -> JsxElement {
                     <>Your Alpaca paper account and OpenRouter key are connected.</>
                 } else {
                     <div className="flex flex-col items-start gap-2">
-                        <span>Your agent runs on your own Alpaca paper account and OpenRouter key.</span>
+                        <span>Your agent runs on your own Alpaca paper account and OpenRouter key, both free. A Finnhub key is optional.</span>
                         <Link to="/app/settings" className={TAP_BUTTON}>Connect your keys</Link>
                     </div>
                 }}

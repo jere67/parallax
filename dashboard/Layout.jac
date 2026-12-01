@@ -2,7 +2,7 @@
 the theme switch, settings, and logging out; a banner when the graph holds demo history; and the disclaimer (TDD §9)."""
 import from "react" { useEffect }
 import from "@jac/runtime" { Link, Outlet, jacLogout, useLocation, useNavigate }
-import from "lucide-react" { BookOpen, ChartCandlestick, ChevronDown, Ellipsis, FileText, History, Newspaper, Settings, SlidersHorizontal, Target, UsersRound }
+import from "lucide-react" { BookOpen, ChartCandlestick, ChevronDown, Ellipsis, FileText, History, LifeBuoy, Newspaper, Settings, SlidersHorizontal, Target, UsersRound }
 import from dashboard.ui.brand { DISCLAIMER, REPO_URL, ThemeSwitch, Wordmark }
 import from dashboard.ui.demo { DEMO_ACCOUNT }
 import from dashboard.ui.rpc { get_portfolio }
@@ -53,7 +53,7 @@ def MoreLink(to: str, label: str, active: bool, children: any = None) -> JsxElem
     </Link>
 }
 
-"""More: Reports and Specialists, kept out of the main navigation. A disclosure whose items are
+"""More: Reports, Specialists, and the Guide, kept out of the main navigation. A disclosure whose items are
 links, in the top bar or, on a phone, the bottom tab bar, where it opens upward. It closes on a
 pick, a click outside it, or Escape."""
 def MoreMenu(path: str, tab: bool = False) -> JsxElement {
@@ -118,6 +118,7 @@ def MoreMenu(path: str, tab: bool = False) -> JsxElement {
             <div className={"absolute z-40 w-48 rounded-lg border border-line bg-panel p-1 shadow-overlay " + ("bottom-full right-2 mb-2" if tab else "left-0 top-full mt-1")}>
                 <MoreLink to="/app/reports" label="Reports" active={path.startswith("/app/reports")}><FileText size={16} strokeWidth={1.75} aria-hidden="true"/></MoreLink>
                 <MoreLink to="/app/specialists" label="Specialists" active={path.startswith("/app/specialists")}><UsersRound size={16} strokeWidth={1.75} aria-hidden="true"/></MoreLink>
+                <MoreLink to="/guide" label="Guide" active={False}><LifeBuoy size={16} strokeWidth={1.75} aria-hidden="true"/></MoreLink>
             </div>
         }}
     </div>
@@ -207,15 +208,17 @@ def:pub Layout -> JsxElement {
             <div className="border-b border-warn/25 bg-warn/10">
                 <p className={"mx-auto px-4 py-2 text-[12px] text-warn sm:px-6 lg:px-8 " + width}>
                     <span className="font-semibold">Demo account.</span>
-                    {" "}Made-up history, simulated by the real consensus, risk gate, and baselines with invented prices and votes. Nothing was traded.
-                    {" "}<button type="button" onClick={sign_up} className="font-semibold underline underline-offset-2 hover:opacity-80">Create your own agent</button>
+                    {" "}Made-up history, simulated by the real consensus, risk gate, and baselines with invented prices and votes. Nothing was traded, and none of it is a result.
+                    {" "}<Link to="/guide" className="font-semibold underline underline-offset-2 hover:opacity-80">How it works</Link>
+                    {" · "}<button type="button" onClick={sign_up} className="font-semibold underline underline-offset-2 hover:opacity-80">Create your own agent</button>
                 </p>
             </div>
         } elif info is not None and info.demo {
             <div className="border-b border-warn/25 bg-warn/10">
                 <p className={"mx-auto px-4 py-2 text-[12px] text-warn sm:px-6 lg:px-8 " + width}>
                     <span className="font-semibold">Demo data.</span>
-                    {" "}These sessions were simulated on this machine by the real consensus, risk gate, and baselines, with made-up prices and votes. Nothing here was traded.
+                    {" "}These sessions were simulated on this machine by the real consensus, risk gate, and baselines, with made-up prices and votes. Nothing here was traded, and none of it is a result.
+                    {" "}<Link to="/guide" className="font-semibold underline underline-offset-2 hover:opacity-80">How it works</Link>
                 </p>
             </div>
         }}

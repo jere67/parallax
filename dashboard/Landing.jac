@@ -124,6 +124,7 @@ def Header(signed_in: bool) -> JsxElement {
                 <a href="#rules" className={LINK}>Your rules</a>
                 <a href="#decisions" className={LINK}>Decisions</a>
                 <a href="#keys" className={LINK}>Your keys</a>
+                <Link to="/guide" className={LINK}>Guide</Link>
                 <a href={DOCS_URL} className={LINK}>Docs</a>
             </nav>
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2.5">
@@ -161,6 +162,11 @@ def Morning -> JsxElement {
             <Step when="9:45 a.m." title="Orders go out">A risk gate sizes each order within your limits and sends it to your paper account, if you turned trading on.</Step>
             <Step when="4:30 p.m." title="The score is kept">Your account is marked against SPY and an equal-weight basket of the same shortlist.</Step>
         </ol>
+        <p className="mt-10 max-w-[62ch] text-[14px] leading-[1.6] text-muted">
+            {"S&P 500 stocks are the core. Crypto and options are optional add-ons, off until you turn them on. "}
+            <Link to="/guide" className="font-medium text-accent hover:underline">Read the ten-minute guide</Link>
+            {" for how each step works and how your agent's results are judged."}
+        </p>
     </section>
 }
 
@@ -265,7 +271,9 @@ def:pub Landing -> JsxElement {
                     } else {
                         <Link to="/demo" className={SECONDARY}>Browse the demo</Link>
                     }}
+                    <Link to="/guide" className="press inline-flex min-h-11 items-center justify-center rounded-md px-3 text-[14px] font-medium text-accent hover:underline">How it works, in ten minutes</Link>
                 </div>
+                <p className="mt-3 text-[13px] text-faint">The demo needs no keys. Your own agent needs two free ones; the guide walks you through them.</p>
                 <div className="mt-12 sm:mt-16"><VotePanel/></div>
             </section>
             <Morning/>
