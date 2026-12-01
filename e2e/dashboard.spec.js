@@ -119,7 +119,7 @@ test("moving to another page starts it at the top, not where the last page was s
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test("more: Reports and Specialists sit behind More, which closes on Escape or a click elsewhere", async ({ page }) => {
+test("more: Reports, Specialists, and the Guide sit behind More, which closes on Escape or a click elsewhere", async ({ page }) => {
   await logIn(page);
   await page.goto("/app");
   await expect(page.getByRole("heading", { level: 1, name: "Your portfolio" })).toBeVisible();
@@ -131,7 +131,8 @@ test("more: Reports and Specialists sit behind More, which closes on Escape or a
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("link", { name: "Reports", exact: true })).toHaveCount(0);
   more = await openMore(page);
-  await page.getByRole("heading", { level: 1, name: "Your portfolio" }).click();
+  // The heading spans the page, and its middle sits under the open menu; click its start instead.
+  await page.getByRole("heading", { level: 1, name: "Your portfolio" }).click({ position: { x: 4, y: 4 } });
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await openMore(page);
   await page.getByRole("link", { name: "Specialists", exact: true }).click();
