@@ -741,6 +741,7 @@ def trail_view(portfolio: Portfolio, run_date: str, ticker: str) -> TrailView | 
         run_status=run.status.value,
         mode=portfolio.mode.value,
         demo=portfolio.demo,
+        executed_at=run.executed_at,
         reason_note=cov.reason_note,
         screen_score=cov.screen_score if cov.reason.value == "screen" else None,
         flag_reason=cov.flag_reason,

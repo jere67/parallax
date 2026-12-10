@@ -360,6 +360,7 @@ obj TrailView {
         run_status: str,
         mode: str;
     has demo: bool = False,
+        executed_at: str = "",
         run_id: str = "",
         decision_id: str = "",
         reason_note: str = "",
